@@ -5,13 +5,13 @@ const pw=createRequire(import.meta.url)(execSync('npm root -g').toString().trim(
 const kind=process.argv[2]||'chromium',sizes=(process.argv[3]||'desk,phone,land').split(','),SZ={desk:[1366,768],phone:[375,812],land:[844,390]};
 const srv=process.argv[4]?null:await serve(0),base=process.argv[4]||`http://127.0.0.1:${srv.address().port}/`;
 const HUSH=()=>{const C=AudioNode?.prototype?.connect;if(C){const m=new WeakMap();AudioNode.prototype.connect=function(d,...r){if(d instanceof AudioDestinationNode){let q=m.get(this.context);if(!q){q=this.context.createGain();q.gain.value=0;C.call(q,d);m.set(this.context,q)}return C.call(this,q,...r)}return C.call(this,d,...r)}}};
-const b=await pw[kind].launch({headless:true,...(kind==='chromium'?{args:['--mute-audio']}:kind==='firefox'?{firefoxUserPrefs:{'media.volume_scale':'0.0'}}:{})});let fails=0,checks=0;
+const b=await pw[kind].launch({headless:true,...(kind==='chromium'?{args:['--mute-audio']}:kind==='firefox'?{firefoxUserPrefs:{'media.volume_scale':'0.0'}}:{})});let fails=0,checks=0,retries=0;
 await Promise.all(sizes.map(async size=>{const touch=size!=='desk',[width,height]=SZ[size];const cx=await b.newContext({viewport:{width,height},hasTouch:touch,...(touch&&kind==='webkit'?{isMobile:true}:{})});if(kind!=='webkit')await cx.addInitScript(HUSH);
   const p=await cx.newPage();p.setDefaultTimeout(9000);const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));p.on('response',r=>r.status()>=400&&errs.push(r.status()+' '+r.url()));
   const ok=(c,m)=>{checks++;if(!c){fails++;console.log(`  FAIL ${kind} ${size}: ${m}`)}},hit=s=>touch?p.tap(s):p.click(s),ev=(f,a)=>p.evaluate(f,a);
   const fits=async w=>{const r=await ev(()=>{const o=[];if(document.documentElement.scrollWidth>innerWidth+1)o.push('page scrolls sideways');const s=document.querySelector('#sheet:not([hidden])');if(s){if(s.scrollWidth>s.clientWidth+1)o.push('sheet scrolls sideways');const q=s.querySelector('.send,.fc');const r=q&&q.getBoundingClientRect();if(r&&(r.bottom>innerHeight+1||r.top<0))o.push('main button off screen');for(const x of s.querySelectorAll('.btn,.line,.fc,.x')){const r=x.getBoundingClientRect();if(r.width&&(r.height<31||r.width<36))o.push('small '+x.className+' '+Math.round(r.width)+'x'+Math.round(r.height))}}return o});ok(!r.length,w+': '+[...new Set(r)].join(', '))};
   try{
-    await p.goto(base+'?test');await p.waitForSelector('[data-a=new]');await fits('home');await hit('[data-a=new]');
+    await p.goto(base+'?test');await p.waitForSelector('[data-a=new]');await fits('home');await p.evaluate(()=>document.fonts.ready);await hit('[data-a=new]');if(!await p.waitForSelector('.slip',{timeout:2500}).catch(()=>null)){retries++;await hit('[data-a=new]')}
     // first minute, as a newcomer does it
     await p.waitForSelector('.slip');ok(/waiting/.test(await p.textContent('#coach')),'first hint');await hit('.slip');await p.waitForSelector('#sheet .fc.can');await fits('give');await hit('#sheet .fc.can');
     await p.waitForSelector('.cell.is-ready',{timeout:20000});ok(await ev(()=>RTA.g.clock===0),'clock waits for the first page');await p.waitForTimeout(150);await hit('.is-ready .open');await p.waitForSelector('#sheet.read');await fits('read');
@@ -30,7 +30,7 @@ await Promise.all(sizes.map(async size=>{const touch=size!=='desk',[width,height
       if(st.ph==='over'||st.ph==='none')break;
       if(st.ph==='evening'){nights++;inNight=0;await p.waitForSelector('#screen [data-a=next]');await fits('evening');if(nights===1)ok(await p.locator('.tool').count()>=3,'three tools offered');const t=p.locator('#screen .tool:not([disabled])').first();if(await t.count()){await (touch?t.tap():t.click())}await hit('#screen [data-a=next]');await p.waitForTimeout(60);continue}
       if(st.tell&&nudges<6){inNight++;nudges++;await hit(`.cell[data-id=${st.tell}] .who`).catch(()=>{});continue}
-      if(st.ready&&++inNight<10){await hit(`.cell[data-id=${st.ready.id}] .who`);await p.waitForSelector('#sheet.read',{timeout:3000}).catch(()=>{});if(guard%6===0)await fits('read night '+(st.night+1));
+      if(st.ready&&++inNight<10){if(await ev(()=>!document.querySelector('#sheet').hidden)){await hit('#sheet .x').catch(()=>{});continue}await hit(`.cell[data-id=${st.ready.id}] .who`);await p.waitForSelector('#sheet.read',{timeout:3000}).catch(()=>{});if(guard%6===0)await fits('read night '+(st.night+1));
         if(st.ready.free&&passes<3&&await p.locator('#sheet .fc.can').count()){await hit('#sheet .fc.can');passes++;continue}
         if(st.ready.bad){await hit(`#sheet .hit[data-t="${st.ready.bad}"]`).catch(()=>{});await p.waitForFunction(()=>/Fixed/.test(document.querySelector('#sheet .word')?.textContent||''),null,{timeout:2500}).catch(()=>{})}await hit('#sheet .send').catch(()=>{});continue}
       if(st.slip){await hit('.slip:not(.gone)').catch(()=>{});if(await p.locator('#sheet .line').count()){if(st.night>0){await hit('#sheet .line');pens++}await hit('#sheet .fc.can').catch(()=>{})}}
@@ -44,4 +44,4 @@ await Promise.all(sizes.map(async size=>{const touch=size!=='desk',[width,height
     console.log(`  ${kind} ${size}: ending ${end.why} on night ${end.day+1}, underlined ${pens}, passed ${passes}, nudged ${nudges}`)
   }catch(e){fails++;console.log(`  FAIL ${kind} ${size}: ${e.message.split('\n').slice(0,3).join(' ')}`);await p.screenshot({path:`shots/fail-${kind}-${size}.png`}).catch(()=>{})}
   ok(!errs.length,'page errors: '+[...new Set(errs)].slice(0,3).join(' | '));await cx.close()}));
-await b.close();srv?.close();console.log(`browser ${kind}: ${checks} checks, ${fails} failed`);process.exit(fails?1:0);
+await b.close();srv?.close();console.log(`browser ${kind}: ${checks} checks, ${fails} failed${retries?`, ${retries} dropped first tap retried`:''}`);process.exit(fails?1:0);

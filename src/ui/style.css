@@ -28,8 +28,9 @@ p{margin:0}kbd{display:none;font:600 11px Inter;border:1px solid var(--line);bor
 #ring{position:absolute;inset:0;--cell:150px}
 .cell{position:absolute;width:var(--cell);translate:-50% -50%;text-align:center;transition:left .3s,top .3s}
 .who{position:relative;display:block;width:100%;text-align:center;border-radius:40px}
-.bot{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 10px 8px #0007)}
-.who .bot{width:80%;margin:0 auto}
+.bot{display:block;width:100%;height:auto;overflow:visible}
+.who:before,.crew span:before{content:'';position:absolute;left:22%;right:22%;top:calc(var(--cell)*.8);height:9%;border-radius:50%;background:radial-gradient(closest-side,#0009,transparent)}.crew span{position:relative}.crew span:before{top:92%}
+.who .bot{width:80%;margin:0 auto;will-change:transform}
 .nm{display:block;font-weight:700;font-size:15px;margin-top:2px}
 .glow{position:absolute;inset:4% 0 18%;border-radius:50%;opacity:0;background:radial-gradient(circle,#ffb648aa,transparent 68%);transition:opacity .2s}
 .arc{position:absolute;left:0;right:0;top:-4%;margin:auto;width:96%;fill:none;stroke-width:3.500;rotate:-90deg;opacity:0}.arc circle{stroke:#0004}.arc .go{stroke:var(--tint);stroke-dasharray:100;stroke-linecap:round}
@@ -42,7 +43,7 @@ p{margin:0}kbd{display:none;font:600 11px Inter;border:1px solid var(--line);bor
 .acts .hot{position:absolute;right:50%;margin-right:-74px;top:-16px;width:26px;height:20px;opacity:0;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 20' fill='none' stroke='%23fff' stroke-width='2.500' stroke-linecap='round'%3E%3Cpath d='M6 18c-4-6 4-8 0-15M13 18c-4-6 4-8 0-15M20 18c-4-6 4-8 0-15'/%3E%3C/svg%3E")}.is-hot .hot{opacity:.8;animation:steam 1s infinite alternate}
 .say{position:absolute;left:50%;bottom:calc(100% - 6px);translate:-50% 0;background:#fdeee8;color:#3a1020;font-weight:600;font-size:13px;line-height:1.2;border-radius:14px;padding:7px 11px;width:max-content;max-width:min(190px,44vw);opacity:0;scale:.8;transform-origin:50% 100%;transition:.16s;pointer-events:none;z-index:4}.say.on{opacity:1;scale:1}
 .fx{position:absolute;right:0;top:4%;font-weight:800;font-size:19px;color:#fff;opacity:0}.fx svg{width:32px}.tell .fx{opacity:1;animation:float 1s infinite alternate}
-.tell .who .bot{filter:drop-shadow(0 0 10px var(--tint))}
+.tell .glow{opacity:1;background:radial-gradient(circle,var(--tint),transparent 66%)}
 .tell-rush .bot{animation:rush .12s infinite alternate!important}.tell-dream .bot{animation:sway 1.600s infinite alternate ease-in-out!important}.tell-tired .bot{animation:nod 1.400s infinite alternate ease-in-out!important}.tell-shake .bot,.tell-fret .bot{animation:rush .09s infinite alternate!important}.tell-show .bot,.tell-repeat .bot{animation:hop .35s infinite alternate!important}
 .jolt .who{animation:jolt .3s}
 /* faces: one set of eyes at a time */
@@ -140,3 +141,6 @@ body.coached #sheet{top:66px;translate:-50% 0;max-height:calc(100dvh - 76px)}
 @keyframes idle{to{transform:translateY(-3px)}}@keyframes work{from{transform:translateY(1px) rotate(-1.500deg)}to{transform:translateY(-2px) rotate(1.500deg)}}@keyframes hop{to{transform:translateY(-8px)}}@keyframes rush{from{transform:translateX(-2px)}to{transform:translateX(2px)}}@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}@keyframes nod{from{transform:rotate(0)}to{transform:rotate(11deg) translateY(7px)}}@keyframes float{to{transform:translateY(-6px)}}@keyframes steam{to{transform:translateY(-4px);opacity:.4}}@keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}@keyframes pend{from{rotate:-24deg}to{rotate:24deg}}
 @keyframes beat{50%{transform:scale(1.250)}}@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}@keyframes jolt{40%{transform:translateY(-7px) rotate(-3deg)}}@keyframes slip{from{transform:translateX(-40px);opacity:0}}@keyframes pop{from{scale:.85;opacity:0}}@keyframes rise{from{transform:translateY(16px);opacity:0}}@keyframes fix{40%{filter:brightness(1.500)}}@keyframes late{to{box-shadow:0 0 0 2px #ffb64899}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* nothing behind an open page needs to move */
+.sheeted #ring .bot,.sheeted .blink,.sheeted .pend{animation-play-state:paused!important}

@@ -2,7 +2,7 @@
 let ac=null,out=null,vol=.7,muted=false;
 export function setSound(o){if('vol'in o)vol=o.vol;if('muted'in o)muted=o.muted;if(out)out.gain.setTargetAtTime(muted?0:vol*vol*.9,ac.currentTime,.03)}
 export function wake(){try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const c=ac.createDynamicsCompressor();c.threshold.value=-20;c.ratio.value=4;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;out=ac.createGain();out.gain.value=muted?0:vol*vol*.9;out.connect(lp);lp.connect(c);c.connect(ac.destination)}if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}}
-export function rest(){try{ac&&ac.state==='running'&&ac.suspend()}catch{}}
+export function rest(){try{ac&&ac.state==='running'&&ac.suspend().catch(()=>{})}catch{}}
 const ready=()=>ac&&ac.state==='running'&&!muted;
 function mallet(f,t=0,v=.2,len=.5){const n=ac.currentTime+t;for(const [m,a,l] of [[1,1,len],[3.930,.18,len*.3],[2,.12,len*.6]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v*a,n+.006);g.gain.exponentialRampToValueAtTime(.0004,n+l);o.connect(g);g.connect(out);o.start(n);o.stop(n+l+.03)}}
 let nb=null;const noise=()=>{if(!nb){nb=ac.createBuffer(1,ac.sampleRate*.6,ac.sampleRate);const d=nb.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=b*.86+(Math.random()*2-1)*.14;d[i]=b*3}}return nb};

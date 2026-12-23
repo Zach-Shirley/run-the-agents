@@ -68,8 +68,8 @@ function paintNews(dt){newsT-=dt;if(newsT>0)return;const n=$('#news');cur=news.s
   n.innerHTML=cur.html;n.className='';void n.offsetWidth;n.className='on '+(cur.bad?'bad':'good');newsT=cur.bad?5.200:2}
 
 // ---------- the sheet: giving a job, reading a page, or a worker's notebook ----------
-const openSheet=(o)=>{sheet=o;$('#veil').hidden=false;$('#sheet').hidden=false;$('#sheet').className=o.type;paintSheet();const f=$('#sheet .focus');f&&f.focus({preventScroll:true})};
-function closeSheet(){if(!sheet)return;sheet=null;$('#veil').hidden=true;$('#sheet').hidden=true;$('#sheet').innerHTML='';coach()}
+const openSheet=(o)=>{sheet=o;document.body.classList.add('sheeted');$('#veil').hidden=false;$('#sheet').hidden=false;$('#sheet').className=o.type;paintSheet();const f=$('#sheet .focus');f&&f.focus({preventScroll:true})};
+function closeSheet(){if(!sheet)return;sheet=null;document.body.classList.remove('sheeted');$('#veil').hidden=true;$('#sheet').hidden=true;$('#sheet').innerHTML='';coach()}
 const tally=w=>{const n={};for(const b of w.book)if(!b.hidden&&b.how!=='copied')n[b.cls]=(n[b.cls]||0)+1;return n};
 const tallyHtml=(w,max=9)=>{const n=tally(w),bad=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a]).slice(0,max);return `<span class="tl">${bad.map(c=>`<span title="${CLASS_NAME[c]}">${mark(c)}${n[c]}</span>`).join('')}${n.ok?`<span class="ok" title="right">${mark('ok')}${n.ok}</span>`:''}</span>`};
 function faces(mode){return `<div class="faces ${mode}">${g.workers.map((w,i)=>`<button class="fc" data-w="${w.id}" style="--tint:${TINT[w.id]}">${bot(w.id)}<span class="nm">${WORKERS[w.id].name}</span><span class="tlw"></span></button>`).join('')}</div>`}
