@@ -251,7 +251,7 @@ function tick(dt){G.step(g,dt*(g.pace||.75));flush();if(!g||g.phase!=='day')retu
   if(sheet&&sheet.type==='read'){const p=G.findPage(g,sheet.pid);if(p&&sheet.wait&&p.hold<=0){sheet.wait=false;$('#sheet .word').className='word';$('#sheet .word q').textContent='Anyway. That part is right.'}$('#sheet').classList.toggle('held',!!(p&&p.hold>0))}
   if(sheet&&sheet.type==='give'&&!g.slips.some(s=>s.id===sheet.id))closeSheet();
   paintRing(dt);paintTray();paintBar();paintNews(dt);paintFaces();paintMornings()}
-function frame(t){requestAnimationFrame(frame);if(last&&t-last<30)return;const dt=last?Math.min(.1,(t-last)/1000):0;last=t;if(!live())return;tick(dt);coach();if(t-lastSave>4000){lastSave=t;keep()}}
+function frame(t){requestAnimationFrame(frame);if(window.RTA?.manual){coach();return}if(last&&t-last<30)return;const dt=last?Math.min(.1,(t-last)/1000):0;last=t;if(!live())return;tick(dt);coach();if(t-lastSave>4000){lastSave=t;keep()}}
 requestAnimationFrame(frame);
 if(Q.has('test'))window.RTA={G,get g(){return g},set g(v){g=v},S,tick,openPage,doSend,begin,startNight,evening,flush,snd,run(s){for(let i=0;i<s*10&&g&&g.phase==='day';i++)tick(.1)}};
 home();

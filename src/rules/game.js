@@ -46,7 +46,7 @@ export function startDay(g){const r=R(g);g.phase='day';g.clock=0;g.running=!(g.f
   const bag=[];while(bag.length<n)bag.push(...r.shuffle(ks));
   const cs=r.shuffle(CLIENTS);let c=0;const used=()=>{for(;;){const x=cs[c++%cs.length];if(!g.log.includes(x)||c>cs.length)return x}};
   const chainAt=new Set(r.some([...Array(Math.max(1,n-4)).keys()].map(i=>i+1),chainN));
-  for(let i=0;i<n;i++){const at=i<2?(g.day===0&&i===1&&g.first?6:i*.6):(i-1)*span/(n-1)+r.next()*2,client=used(),h=hearts(g,r);g.log.push(client);if(g.log.length>30)g.log.shift();
+  for(let i=0;i<n;i++){const at=i<2?(g.day===0&&i===1&&g.first?1:i*.6):(i-1)*span/(n-1)+r.next()*2,client=used(),h=hearts(g,r);g.log.push(client);if(g.log.length>30)g.log.shift();
     if(chainAt.has(i)){const ch=r.pick(CHAINS),jobs=ch.make(r,lvl(g)),hh=Math.max(2,h);
       g.due.push({at,slip:{id:g.nextId++,client,hearts:hh,pay:Math.round(payFor(g,hh)*1.9),kind:ch.kinds[0],job:jobs[0],chain:{id:ch.id,page:0,jobs,past:[]}}});i++;continue}
     const first=g.first&&g.day===0,kind=first?['picture','crate','bill'][i%3]:bag[i];
@@ -134,7 +134,7 @@ function out(g,p,bonus){const s=p.slip;g.running=true;g.stats.sent++;g.today.sen
   g.mail.push({at:g.clock+2.4,p,bonus,tip:bonus===1+T.tip})}
 
 function land(g,{p,bonus,tip}){const s=p.slip,r=R(g),w=p.by&&worker(g,p.maker);const past=(s.chain?s.chain.past:[]).filter(m=>!p.found.some(f=>f.carried)&&!p.slips.some(q=>q.carried)||m.cls==='ps'||m.cls==='extra');
-  const bad=[...p.slips,...past];let pay=Math.round(s.pay*bonus);
+  const bad=[...p.slips,...past.map(m=>({...m,why:'On page one: '+m.why,first:true}))],by=bad[0]&&bad[0].first?s.chain.maker1:p.maker;let pay=Math.round(s.pay*bonus);
   if(s.chain){const a=worker(g,s.chain.maker1);if(a)for(const b of a.book)if(b.pid===s.id)delete b.hidden}
   if(!bad.length){g.stats.right++;g.today.right++;if(has(g,'bell')){pay=Math.round(pay*(1+Math.min(10,g.streak)*.1));g.streak++}
     g.money+=pay;g.earned+=pay;g.today.earned+=pay;const up=T.glad[s.hearts];g.trust=Math.min(100,g.trust+up);if(!p.found.length)note(g,w,{kind:s.kind,cls:'ok',how:p.read?'you':'client'});
@@ -142,8 +142,8 @@ function land(g,{p,bonus,tip}){const s=p.slip,r=R(g),w=p.by&&worker(g,p.maker);c
   g.stats.wrong++;if(!p.read)g.stats.blindWrong++;pay=has(g,'refund')?-pay:0;let hurt=T.hurt[s.hearts]*(1+(bad.length-1)*.4);if(has(g,'refund'))hurt*=.5;if(has(g,'bell')){hurt+=5;g.streak=0}hurt=Math.round(hurt);
   g.trust=Math.max(0,g.trust-hurt);g.money+=pay;g.earned+=pay;g.today.earned+=pay;
   for(const m of p.slips)note(g,w,{kind:s.kind,cls:m.cls,how:m.carried?'copied':'client'});
-  g.today.wrong.push({client:s.client,w:p.by,cls:bad[0].cls,why:bad[0].why,hurt,read:p.read,hearts:s.hearts,kind:s.kind,checked:p.checked});
-  say(g,'angry',{client:s.client,hurt,pay,cls:bad[0].cls,why:bad[0].why,kind:s.kind,w:p.maker,pid:p.id,page:pageOf(p),slip:s,hearts:s.hearts,read:p.read});
+  g.today.wrong.push({client:s.client,w:p.by&&by,cls:bad[0].cls,why:bad[0].why,hurt,read:bad[0].first?!s.chain.blind1:p.read,hearts:s.hearts,kind:s.kind,checked:p.checked});
+  say(g,'angry',{client:s.client,hurt,pay,cls:bad[0].cls,why:bad[0].why,kind:s.kind,w:by,pid:p.id});
   if(g.trust<=0)end(g,'trust')}
 
 export function setChute(g,wid){if(has(g,'chute'))g.chute=g.chute===wid?null:wid}
