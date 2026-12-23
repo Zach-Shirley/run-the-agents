@@ -1,12 +1,13 @@
 // A separate judge reads only the request (its true facts) and the page, never the slips, and must agree with the game every time:
+// nothing on a page may go unasked-for without counting as wrong (a tester caught an earlier version doing that);
 // a wrong page is visibly wrong, a right page is right, and every fix leaves a right page.
 import {rng} from '../src/rules/rng.js';
 import {KINDS,CLASSES,CHAINS,beside} from '../src/rules/kinds.js';
 const J={
-  picture(t,p){const e=[];if(p.eyes!==t.eyes)e.push('numbers');if(p.body!==t.body||p.hatc!==t.hatc)e.push('mixup');if(p.hold!==t.hold)e.push('missing');if(t.mood&&p.face!==t.mood)e.push('ps');if(p.extra)e.push('extra');return e},
-  crate(t,p){const e=[];for(const i of t.items){const q=p.items.find(x=>x.id===i.id);if(!q)e.push('missing');else if(q.n!==i.n)e.push('numbers')}for(const q of p.items)if(!t.items.some(i=>i.id===q.id))e.push('extra');if(p.num!==t.num)e.push('mixup');if(t.fragile!==null&&p.fragile!==t.fragile)e.push('ps');return e},
+  picture(t,p){const e=[];if(p.eyes!==t.eyes)e.push('numbers');if(p.body!==t.body||p.hatc!==t.hatc)e.push('mixup');if(p.hold!==t.hold)e.push('missing');if(p.face!==(t.mood||'flat'))e.push('ps');if(p.extra)e.push('extra');return e},
+  crate(t,p){const e=[];for(const i of t.items){const q=p.items.find(x=>x.id===i.id);if(!q)e.push('missing');else if(q.n!==i.n)e.push('numbers')}for(const q of p.items)if(!t.items.some(i=>i.id===q.id))e.push('extra');if(p.num!==t.num)e.push('mixup');if(t.fragile===null?p.fragile:p.fragile!==t.fragile)e.push('ps');return e},
   bill(t,p){const e=[];let sw=0;for(const i of t.items){const q=p.rows.find(x=>x.id===i.id);if(!q)e.push('missing');else{if(q.n!==i.n)e.push('numbers');if(q.price!==i.price)sw=1}}if(sw)e.push('mixup');if(p.fee)e.push('extra');if(p.off!==t.off)e.push('ps');const s=p.rows.reduce((a,i)=>a+i.n*i.price,0)+(p.fee?p.fee.cost:0)-p.off;if(s!==p.total)e.push('numbers');if(p.total<=0)e.push('SILLY TOTAL '+p.total);return e},
-  plan(t,p){const e=[];let sw=0;for(const v of t.ev){const q=p.ev.find(x=>x.name===v.name);if(!q)e.push('missing');else if(q.from!==v.from)sw=1;else if(q.to!==v.to)e.push('numbers')}if(sw)e.push('mixup');for(const q of p.ev)if(!t.ev.some(v=>v.name===q.name))e.push('extra');if(t.said&&p.wear!==t.wear)e.push('ps');for(let i=1;i<p.ev.length;i++)if(p.ev[i].from<p.ev[i-1].to)e.push('OVERLAP');return e},
+  plan(t,p){const e=[];let sw=0;for(const v of t.ev){const q=p.ev.find(x=>x.name===v.name);if(!q)e.push('missing');else if(q.from!==v.from)sw=1;else if(q.to!==v.to)e.push('numbers')}if(sw)e.push('mixup');for(const q of p.ev)if(!t.ev.some(v=>v.name===q.name))e.push('extra');if(t.said?p.wear!==t.wear:p.wear)e.push('ps');for(let i=1;i<p.ev.length;i++)if(p.ev[i].from<p.ev[i-1].to)e.push('OVERLAP');return e},
   facts(t,p){const e=[];for(const f of t.f){const q=p.rows.find(x=>x.say===f.say);if(!q)e.push('missing');else if(f.k==='num'){if(q.v!==f.v)e.push('numbers')}else if(q.a!==f.a)e.push('mixup')}if(p.made)e.push('extra');if(p.hush)e.push('ps');return e},
   seating(t,p){const e=[];for(const g of t.guests)if(!p.seats.includes(g))e.push('missing');if(p.seats[0]!==t.top)e.push('mixup');if(t.apart&&beside(p.seats,...t.apart))e.push('ps');if(p.seats.some(s=>s&&!t.guests.includes(s)))e.push('extra');return e}};
 let n=0,bad=0;const seen={};

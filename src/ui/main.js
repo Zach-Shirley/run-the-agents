@@ -56,7 +56,7 @@ function paintTray(){const t=$('#tray');const ids=new Set(g.slips.map(s=>s.id));
 // ---------- the top line ----------
 let shown={};const put=(k,v,f)=>{if(shown[k]!==v){shown[k]=v;f(v)}};
 function paintBar(){put('n',g.day,v=>$('#nightNo').textContent=`Night ${v+1} of ${G.DAYS}`);
-  $('#moon').style.left=Math.min(100,g.clock/G.T.dayLen*100)+'%';
+  $('.sky').classList.toggle('dawn',g.clock>G.T.dayLen-14);$('#moon').style.left=Math.min(100,g.clock/G.T.dayLen*100)+'%';
   put('t',Math.round(g.trust),(v)=>{$('#trustNo').textContent=v;$('#trustBar').style.width=v+'%';$('#trustBox').classList.toggle('low',v<=25)});
   const rent=G.rentOf(g);put('c',g.money+'/'+rent,()=>{$('#cashNo').textContent='$'+g.money;$('#rentNo').textContent='of $'+rent+' rent';$('#cashBar').style.width=Math.max(0,Math.min(100,g.money/rent*100))+'%';$('#cashBar').parentNode.parentNode.classList.toggle('paid',g.money>=rent)})}
 function bump(id,cls){const e=$(id);e.classList.remove(cls);void e.offsetWidth;e.classList.add(cls)}
@@ -71,12 +71,13 @@ function paintNews(dt){newsT-=dt;if(newsT>0)return;const n=$('#news');cur=news.s
 const openSheet=(o)=>{sheet=o;document.body.classList.add('sheeted');$('#veil').hidden=false;$('#sheet').hidden=false;$('#sheet').className=o.type;paintSheet();const f=$('#sheet .focus');f&&f.focus({preventScroll:true})};
 function closeSheet(){if(!sheet)return;sheet=null;document.body.classList.remove('sheeted');$('#veil').hidden=true;$('#sheet').hidden=true;$('#sheet').innerHTML='';coach()}
 const tally=w=>{const n={};for(const b of w.book)if(!b.hidden&&b.how!=='copied')n[b.cls]=(n[b.cls]||0)+1;return n};
-const tallyHtml=(w,max=9)=>{const n=tally(w),bad=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a]).slice(0,max);return `<span class="tl">${bad.map(c=>`<span title="${CLASS_NAME[c]}">${mark(c)}${n[c]}</span>`).join('')}${n.ok?`<span class="ok" title="right">${mark('ok')}${n.ok}</span>`:''}</span>`};
+const DOES={numbers:'miscounts',missing:'forgets',extra:'invents',mixup:'mixes up',ps:'skips P.S.'};
+const tallyHtml=w=>{const n=tally(w),c=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a])[0];return `<span class="tl">${c?`<span>${DOES[c]} ${n[c]}</span>`:''}${n.ok?`<span class="ok">right ${n.ok}</span>`:''}${!c&&!n.ok?'<span class="new">new to you</span>':''}</span>`};
 function faces(mode){return `<div class="faces ${mode}">${g.workers.map((w,i)=>`<button class="fc" data-w="${w.id}" style="--tint:${TINT[w.id]}">${bot(w.id)}<span class="nm">${WORKERS[w.id].name}</span><span class="tlw"></span></button>`).join('')}</div>`}
 function paintFaces(){if(!sheet||sheet.type==='book')return;for(const f of document.querySelectorAll('#sheet .fc')){const w=G.worker(g,f.dataset.w);if(!w)continue;const mine=sheet.type==='read'&&w.page&&w.page.id===sheet.pid;
   const can=sheet.type==='give'?w.state==='idle':w.state==='idle'&&G.canCheck(g)&&sheet.maker!==w.id;
   const c=`fc is-${w.state} ${w.tell?'tell':''} ${can?'can':''} ${mine?'mine':''}`;if(f.className!==c){f.className=c;f.dataset.mood=mood(w);f.setAttribute('aria-label',WORKERS[w.id].name+(can?(sheet.type==='give'?', give it the job':', ask it to check this'):w.tell?', something is off, tap it':w.state==='ready'?', page finished':', busy'))}
-  f.dataset.mood=mood(w);const t=f.querySelector('.tlw'),h=sheet.type==='give'?tallyHtml(w,2):'';if(t.dataset.h!==h){t.dataset.h=h;t.innerHTML=h}}}
+  f.dataset.mood=mood(w);const t=f.querySelector('.tlw'),h=sheet.type==='give'?tallyHtml(w):can?'<span class="tl new">check this</span>':w.tell?'<span class="tl new">tap it!</span>':w.state==='ready'&&!mine?'<span class="tl new">open its page</span>':'';if(t.dataset.h!==h){t.dataset.h=h;t.innerHTML=h}}}
 function paintSheet(){const s=$('#sheet');if(!sheet)return;
   if(sheet.type==='give'){const q=g.slips.find(x=>x.id===sheet.id);if(!q)return closeSheet();const pen=G.has(g,'redpen');
     s.innerHTML=`<div class="hd">${title(q)}<button class="x" aria-label="Close">×</button></div><div class="ask">${note(q,{marks:sheet.marks})}<p class="tip">${g.day>0||S.seen.pen?(pen?'Underline lines you want done right. Each one slows the work.':'Tap a line to underline it. That line won\'t go wrong.'):''}</p></div><p class="tip to">Give it to</p>${faces('give')}`}
@@ -84,7 +85,7 @@ function paintSheet(){const s=$('#sheet');if(!sheet)return;
     s.innerHTML=`<div class="hd">${title(p.slip)}<button class="x" aria-label="Put it back">×</button></div>
      <div class="pair"><div class="ask"><h3>They asked for</h3>${note(p.slip,{marks:p.slip.line||[],tap:'f'})}</div><div class="page ${p.gold?'gold':''}"><h3>${p.by?esc(w.name)+' made':'Somebody made'}</h3><div class="art">${draw(p.slip.kind,G.pageOf(p))}</div></div></div>
      <div class="foot"><div class="word">${who?`<span class="tinybot" data-mood="${p.hold>0?'flat':'open'}">${bot(p.checked||p.maker)}</span>`:''}<q>${esc(p.note)}</q></div>
-     <div class="do">${G.has(g,'sure')?`<button class="btn sure" ${p.asked?'disabled':''}>Are you sure?</button>`:''}<button class="btn main send focus">Send it<kbd>s</kbd></button></div></div>${g.workers.length>1?`<p class="tip to">${G.canCheck(g)?'Or tap a free worker to check it for you':''}</p>${faces('read')}`:''}`;
+     <div class="do">${G.has(g,'sure')?`<button class="btn sure" ${p.asked?'disabled':''}>Are you sure?</button>`:''}<button class="btn main send focus">Send it<kbd>s</kbd></button></div></div>${G.canCheck(g)?`<p class="tip to">Or have a free worker check it</p>${faces('read')}`:''}`;
     circle(p.marks,'chk')}
   if(sheet.type==='book'){const w=G.worker(g,sheet.w),W=WORKERS[w.id],b=w.book.filter(x=>!x.hidden).slice(-12).reverse(),n=tally(w);
     s.innerHTML=`<div class="hd"><span class="big">${bot(w.id)}</span><span class="tt"><b>${W.name}</b><small>${w.habitSeen?W.seen:'Still getting to know it.'}</small></span><button class="x" aria-label="Close">×</button></div>
@@ -173,10 +174,12 @@ function coach(ev){const c=$('#coach');let t='',at=null;if(!g||g.phase!=='day'||
     else if(g.slips.length)t=s0?'You run this office. A client is waiting: tap the slip.':'Next client.'}
   else if(!sheet){coachKey=null;const tl=g.workers.find(w=>w.tell&&w.tell!=='fret');
     if(tl)once('nudge',`${WORKERS[tl.id].name} is losing the thread. Tap it!`);
+    if(g.clock>G.T.dayLen-16&&(w||g.slips.length))once('close','Nearly closing! Pages still here at dawn earn nothing.');
+    if(w&&G.isHot(w.page)&&g.stats.sent>3)once('hot','See the steam? A page sent while it\'s hot earns a tip.');
     if(g.day===0&&w&&g.stats.wrong>0)once('wrong','Clients check everything. Mistakes cost trust.');
     if(g.slips.some(s=>s.hearts>1)&&g.stats.sent>3)once('hearts','More hearts: a mistake there hurts more.')}
   else if(sheet.type==='give'&&g.day>0&&!S.seen.pen){t='Know a weak spot? Underline that line first.'}
-  else if(sheet.type==='read'&&G.canCheck(g)&&!S.seen.pass&&g.workers.some(w=>w.state==='idle'&&w.id!==sheet.maker))once('passTip','New: tap a free worker below and it will check this for you.');
+  else if(sheet.type==='read'&&G.canCheck(g)&&!S.seen.pass&&g.workers.some(w=>w.state==='idle'&&w.id!==sheet.maker))once('passTip','New: free workers can check pages. They miss their own usual mistake.');
   c.hidden=!t;if(c.textContent!==t)c.textContent=t;c.className=sheet?'up':'';document.body.classList.toggle('coached',!!t&&!!sheet);if(t&&coachKey){const k=coachKey;clearTimeout(coachT);coachT=setTimeout(()=>{S.seen[k]=true;if(coachKey===k)coachKey=null;coach()},5200)}}
 let coachKey=null,coachT=0;
 
@@ -206,7 +209,7 @@ function evening(){keep();const t=g.today,wl=t.wrong.slice(0,4),spend=g.money,ne
   <div class="nums"><span><b>${t.right}</b> good pages</span><span class="${t.wrong.length?'badn':''}"><b>${t.wrong.length}</b> went out wrong</span>${t.walked?`<span class="badn"><b>${t.walked}</b> gave up waiting</span>`:''}${t.unsent?`<span><b>${t.unsent}</b> never sent</span>`:''}<span><b>${Math.round(g.trust)}</b> trust</span></div>
   ${wl.length?`<ul class="wrongs">${wl.map(x=>`<li>${mark(x.cls)}<span><b>${say(x)}</b> ${CLASS_NAME[x.cls]}. ${esc(x.why)}</span><em>${x.read?'you read it':x.checked?'a worker checked it':'sent unread'}</em></li>`).join('')}</ul>`:''}
   ${g.joining?`<div class="join"><span data-mood="happy">${bot(g.joining)}</span><p><b>${WORKERS[g.joining].name}</b> joins tomorrow.</p></div>`:''}
-  <h3>Spend it? <small>Tomorrow's rent is $${next+g.workers.reduce((a,w)=>a+w.wage,0)}.</small></h3><div class="shop">${g.offers.map(o=>`<button class="tool" data-t="${o}" ${g.money<TOOLS[o].cost?'disabled':''}><b>${TOOLS[o].name}</b><span class="x">${TOOLS[o].x}</span><span class="y">${TOOLS[o].y}</span><i>$${TOOLS[o].cost}</i></button>`).join('')}${g.hire?`<button class="tool hirer" data-a="hire" ${g.money<g.hire.cost?'disabled':''}><span class="hb">${bot(g.hire.id)}</span><b>Hire ${WORKERS[g.hire.id].name}</b><span class="x">One more pair of hands.</span><span class="y">Rent goes up $${g.hire.wage} a night. You don't know it yet.</span><i>$${g.hire.cost}</i></button>`:''}</div>
+  <h3>Spend it? <small>Tomorrow's rent is $${next+g.workers.reduce((a,w)=>a+w.wage,0)}.</small></h3><div class="shop">${g.offers.map(o=>`<button class="tool" data-t="${o}" ${g.money<TOOLS[o].cost?'disabled':''}><b>${TOOLS[o].name}</b><span class="x">${TOOLS[o].x.replace('#',WORKERS[G.worst(g).id].name)}</span><span class="y">${TOOLS[o].y}</span><i>$${TOOLS[o].cost}${g.money<TOOLS[o].cost?` <small>$${TOOLS[o].cost-g.money} short</small>`:''}</i></button>`).join('')}${g.hire?`<button class="tool hirer" data-a="hire" ${g.money<g.hire.cost?'disabled':''}><span class="hb">${bot(g.hire.id)}</span><b>Hire ${WORKERS[g.hire.id].name}</b><span class="x">One more pair of hands.</span><span class="y">Rent goes up $${g.hire.wage} a night. You don't know it yet.</span><i>$${g.hire.cost}${g.money<g.hire.cost?` <small>$${g.hire.cost-g.money} short</small>`:''}</i></button>`:''}</div>
   ${g.tools.length?`<p class="own">You have: ${g.tools.map(t=>TOOLS[t].name).join(', ')}</p>`:''}
   ${G.has(g,'motto')?`<div class="motto"><h3>Tomorrow's motto</h3>${CLASSES.map(c=>`<button data-m="${c}" class="${g.motto===c?'on':''}">${mark(c)} ${({numbers:'Mind the numbers',missing:'Leave nothing out',extra:'Make nothing up',mixup:'Don\'t mix things up',ps:'Read the P.S.'})[c]}</button>`).join('')}</div>`:''}
   <button class="btn main focus" data-a="next">Night ${g.day+2}</button></div>`)}

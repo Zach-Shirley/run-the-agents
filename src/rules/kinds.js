@@ -13,7 +13,7 @@ const all=r=>L('all',r.pick(C.THATS_ALL),'extra');
 const picture={name:'Portrait',secs:7,
   make(r,lv,o={}){
     const body=o.body||r.pick(r.chance(.5)?C.LIGHT:C.DARK);
-    const t={who:o.who||r.pick(C.SITTERS),eyes:o.eyes||r.int(1,lv>1?7:4),body,hatc:o.hatc||r.pick(C.LIGHT.includes(body)?C.DARK:C.LIGHT),hat:o.hat||r.pick(C.HATS),hold:null,mood:null,shape:r.int(0,3),mark:r.int(0,3),face:r.pick(['smile','flat','frown'])};
+    const t={who:o.who||r.pick(C.SITTERS),eyes:o.eyes||r.int(1,lv>1?7:4),body,hatc:o.hatc||r.pick(C.LIGHT.includes(body)?C.DARK:C.LIGHT),hat:o.hat||r.pick(C.HATS),hold:null,mood:null,shape:r.int(0,3),mark:r.int(0,3),face:'flat'};
     const lines=[L('eyes',(lv<2?C.ODD[3]:r.pick(C.ODD))(t.eyes).replace(/one eyes/i,m=>m[0]==='O'?'One eye':'one eye'),'numbers'),L('col',`${cap(t.body)} body, ${t.hatc} ${t.hat}`,'mixup')];
     if(lv>0&&r.chance(.75)){t.hold=r.pick(C.ITEMS)[0];lines.push(L('hold',`Holding ${C.a(t.hold)}`,'missing'))}
     if(lv>1&&r.chance(.55)){const m=r.pick([['frown','P.S. No smiling. He never smiles.'],['smile','P.S. Make him smile. For once.'],['frown','P.S. He must look furious.'],['smile','P.S. Happy face, please. Lie if you have to.']]);t.mood=t.face=m[0];lines.push(L('ps',m[1],'ps'))}
@@ -35,7 +35,7 @@ const crate={name:'Crate',secs:6.5,
     const n=lv<1?2:lv<3?r.int(2,3):r.int(3,4);
     const items=o.items||r.some(C.ITEMS,n).map(i=>({id:i[0],n:r.int(1,lv<2?4:5)}));
     let num;do{num=r.int(12,98)}while(num%10===0||num%11===0);
-    const t={items,num,street:r.pick(C.STREETS),fragile:null,look:r.chance(.4)};
+    const t={items,num,street:r.pick(C.STREETS),fragile:null};
     const lines=items.map((i,k)=>L('i'+k,`${cap(NUM[i.n])} ${C.many(i.id,i.n)}`,'numbers','missing'));
     lines.push(L('addr',`To ${t.num} ${t.street}`,'mixup'));
     if(lv>0&&r.chance(.5)){const v=r.chance(.6);t.fragile=v;lines.push(L('ps',v?r.pick(['P.S. Mark it FRAGILE.','P.S. It needs a FRAGILE sign. Trust us.']):r.pick(['P.S. Do not write FRAGILE. It gets ideas.','P.S. No FRAGILE sign. Thieves can read.']),'ps'))}
@@ -44,10 +44,10 @@ const crate={name:'Crate',secs:6.5,
     if(cls==='numbers'){const k=o.k??r.int(0,t.items.length-1),v=o.v??near(r,t.items[k].n,1,6);return{cls,line:'i'+k,k,v,t:['n:i'+k,'w:i'+k],why:`${cap(NUM[t.items[k].n])} ${C.many(t.items[k].id,t.items[k].n)}, not ${NUM[v]}.`}}
     if(cls==='missing'){const k=o.k??r.int(0,t.items.length-1);return{cls,line:'i'+k,k,t:['n:i'+k],why:`The ${C.many(t.items[k].id,t.items[k].n)} never made it in.`}}
     if(cls==='mixup')return{cls,line:'addr',t:['n:addr','w:addr'],why:`It's number ${t.num}, not ${swapDigits(t.num)}.`};
-    if(cls==='ps'&&t.fragile!==null)return{cls,line:'ps',t:['n:ps','w:sign'],why:t.fragile?'No FRAGILE sign, and they asked for one.':'They asked for no FRAGILE sign.'};
+    if(cls==='ps'&&t.fragile!==null)return{cls,line:'ps',t:t.fragile?['n:ps']:['n:ps','w:sign'],why:t.fragile?'No FRAGILE sign, and they asked for one.':'They asked for no FRAGILE sign.'};
     if(cls==='extra'){const v=r.pick(C.ITEMS.filter(i=>!t.items.some(x=>x.id===i[0])))[0];return{cls,line:'all',v,t:['n:all','w:x'],why:`Nobody ordered ${C.a(v)}.`}}
     return null},
-  page(job,s){const t=job.truth;const p={items:t.items.map((i,k)=>({...i,part:'i'+k})),num:t.num,street:t.street,fragile:t.fragile===null?t.look:t.fragile};
+  page(job,s){const t=job.truth;const p={items:t.items.map((i,k)=>({...i,part:'i'+k})),num:t.num,street:t.street,fragile:t.fragile};
     for(const m of s){if(m.cls==='numbers'){const i=p.items.find(x=>x.part==='i'+m.k);if(i)i.n=m.v}if(m.cls==='mixup')p.num=swapDigits(t.num);if(m.cls==='ps')p.fragile=!t.fragile}
     for(const m of s){if(m.cls==='missing')p.items=p.items.filter(x=>x.part!=='i'+m.k);if(m.cls==='extra')p.items.push({id:m.v,n:1,part:'x'})}
     return p}};
@@ -96,7 +96,7 @@ const plan={name:'Day plan',secs:7,
     if(cls==='ps'&&t.said)return{cls,line:'ps',t:['n:ps','w:wear'],why:`They said ${t.wear}, not ${t.alt}.`};
     if(cls==='extra'){const from=t.ev[n-1].to;return{cls,line:'all',v:r.pick(C.EXTRA_EVENTS),from,t:['n:all','w:x'],why:'Nobody asked for that last one.'}}
     return null},
-  page(job,s){const t=job.truth;let ev=t.ev.map((e,k)=>({...e,part:'e'+k})),wear=t.wear;
+  page(job,s){const t=job.truth;let ev=t.ev.map((e,k)=>({...e,part:'e'+k})),wear=t.said?t.wear:null;
     for(const m of s){if(m.cls==='mixup'){[ev[m.k].name,ev[m.k+1].name]=[ev[m.k+1].name,ev[m.k].name]}if(m.cls==='numbers')ev[m.k].to=m.v;if(m.cls==='ps')wear=t.alt}
     for(const m of s){if(m.cls==='missing')ev=ev.filter(e=>e.part!=='e'+m.k);if(m.cls==='extra')ev.push({name:m.v,from:Math.max(m.from,...ev.map(e=>e.to)),to:Math.max(m.from,...ev.map(e=>e.to))+1,part:'x'})}
     return{ev,wear}}};

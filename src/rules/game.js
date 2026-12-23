@@ -4,7 +4,7 @@ import {KINDS,CLASSES,CHAINS} from './kinds.js';
 import {CLIENTS} from './content.js';
 import {WORKERS,GUESSED,ASK} from './workers.js';
 import {TOOLS,OFFICES} from './tools.js';
-export const RULES=1; // raise when a change would break a saved run
+export const RULES=2; // raise when a change would break a saved run
 export const DAYS=6;
 export const PACES={calm:.55,steady:.75,brisk:1.05}; // game seconds per real second
 // "Fits you": the clock is set from how long this player's first dozen reads really take (later ones don't count, so getting quicker pays off). That way slow readers aren't punished and fast ones aren't bored
@@ -183,10 +183,11 @@ function dusk(g){const r=R(g),rent=rentOf(g);g.today.rent=rent;g.today.unsent=g.
   if(g.day<2&&g.workers.length<3+g.day){g.hire=null;g.joining=g.pool.shift()}else{g.joining=null;g.hire=g.pool.length&&g.workers.length<5?{id:g.pool[0],cost:40,wage:12+g.day*4}:null}
   say(g,'evening',{})}
 export function buy(g,t){const c=TOOLS[t];if(g.phase!=='evening'||!g.offers.includes(t)||g.money<c.cost)return false;g.money-=c.cost;g.offers=g.offers.filter(x=>x!==t);
-  if(t==='reset'){const w=g.workers.slice().sort((a,b)=>errs(b)-errs(a))[0];retrain(g,w);say(g,'reset',{w:w.id})}else{g.tools.push(t);if(t==='motto')g.motto=CLASSES[0];if(t==='chute')g.chute=null}say(g,'buy',{t});return true}
+  if(t==='reset'){const w=worst(g);retrain(g,w);g.wiped=w.id;say(g,'reset',{w:w.id})}else{g.tools.push(t);if(t==='motto')g.motto=CLASSES[0];if(t==='chute')g.chute=null}say(g,'buy',{t});return true}
+export const worst=g=>g.workers.slice().sort((a,b)=>errs(b)-errs(a))[0];
 const errs=w=>w.book.filter(b=>b.cls!=='ok'&&!b.hidden&&b.how!=='copied').length;
 function retrain(g,w){const r=R(g),b=w.blind;const n=deal(r,w.id,b);w.blind=n.blind;w.best=n.best;w.book=[]}
 export function hire(g){if(g.phase!=='evening'||!g.hire||g.money<g.hire.cost)return false;g.money-=g.hire.cost;const w=join(g,g.pool.shift());w.wage=g.hire.wage;g.hire=null;say(g,'hired',{w:w.id});return true}
-export function nextDay(g){if(g.phase!=='evening')return;if(g.joining){join(g,g.joining);g.joining=null}g.day++;g.updated=null;fit(g);
+export function nextDay(g){if(g.phase!=='evening')return;if(g.joining){join(g,g.joining);g.joining=null}g.day++;g.updated=g.wiped||null;g.wiped=null;fit(g);
   if(g.day===4||g.office==='updates'){const w=R(g).pick(g.workers);retrain(g,w);g.updated=w.id}startDay(g)}
 function end(g,why){g.phase='over';g.over=why;g.score=Math.max(0,Math.round(g.earned*(.5+g.trust/100)));g.stars=why!=='won'?0:g.trust>=85?3:g.trust>=60?2:1;say(g,'over',{why})}

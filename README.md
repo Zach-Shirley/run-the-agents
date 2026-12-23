@@ -28,12 +28,12 @@ Scripted players with human reading speeds and imperfect eyes played 120 runs in
 
 | Player | Wins | Usually loses on |
 |---|---|---|
-| Reads by risk | 86% | |
-| Reads everything | 10% | rent |
-| Reads everything, but assigns and underlines well | 10% | rent |
+| Reads by risk | 85% | |
+| Reads everything | 7% | rent |
+| Reads everything, but assigns and underlines well | 8% | rent |
 | Reads nothing | 0% | trust |
-| Reads nothing, but assigns and underlines well | 9% | trust |
-| Reads at random | 3% | trust |
+| Reads nothing, but assigns and underlines well | 8% | trust |
+| Reads at random | 6% | trust |
 
 All offices and reading speeds are in [`reports/players.md`](reports/players.md). The office clock fits itself to how fast you read, so slow readers aren't punished. Your very first run has lower rent and is easier than these figures.
 
@@ -55,6 +55,8 @@ node tests/browser.mjs chromium|firefox|webkit    # needs Playwright installed g
 - **Fairness:** a separate judge that sees only the request and the page agreed with the game on about 124,000 generated pages. No mistake is invisible, and no right page is called wrong.
 - **Rules:** underlining, every checker's blind spot, saves and all five offices.
 - **The page:** a script plays to an ending with real clicks and taps in Chromium, Firefox and WebKit, at desktop, phone and sideways phone sizes.
+
+- **A newcomer:** an AI tester who had not seen the design played two and a half nights. It found pages showing things nobody asked for; that and its other complaints were fixed.
 
 **Not tested:** a physical phone, real Safari (WebKit on Windows isn't the same thing and has no sound), screen readers, how it sounds to a person, and how hard it feels to people.
 
