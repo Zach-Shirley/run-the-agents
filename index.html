@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Run the Agents</title>
+<meta name="description" content="A game about running a team of small machines that are fast, eager and sometimes confidently wrong. Decide who does what, what to check and what to trust.">
+<meta property="og:title" content="Run the Agents"><meta property="og:description" content="They're fast, eager and sometimes confidently wrong. You're in charge.">
+<meta name="theme-color" content="#16060c">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="src/ui/style.css">
+</head><body>
+<div id="app" hidden>
+  <header id="bar">
+    <div class="night"><b id="nightNo"></b><div class="sky" title="Time left tonight"><i id="moon"></i></div></div>
+    <div class="dial trust" id="trustBox" title="Trust. At zero, it's over."><span class="ic" id="trustIc"></span><div class="meter"><i id="trustBar"></i></div><b id="trustNo"></b></div>
+    <div class="dial cash" title="Money, and the rent due tonight"><b id="cashNo"></b><div class="meter"><i id="cashBar"></i></div><span id="rentNo"></span></div>
+    <button id="pauseBtn" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </header>
+  <main id="stage"><div id="floor" aria-hidden="true"></div><div id="ring"></div><div id="news" role="status" aria-live="polite"></div></main>
+  <section id="tray" aria-label="Waiting clients"></section>
+</div>
+<div id="coach" role="status" hidden></div>
+<div id="veil" hidden></div>
+<section id="sheet" role="dialog" aria-modal="true" hidden></section>
+<section id="screen" hidden></section>
+<noscript>Run the Agents needs JavaScript.</noscript>
+<script type="module" src="src/ui/main.js"></script>
+</body></html>

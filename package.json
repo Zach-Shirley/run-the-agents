@@ -1,0 +1,1 @@
+{"name":"run-the-agents","private":true,"type":"module","scripts":{"start":"node tools/serve.mjs 8412","test":"node tests/fair.mjs && node tests/rules.mjs && node tests/players.mjs"}}
