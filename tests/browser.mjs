@@ -1,0 +1,47 @@
+// Real buttons in a real browser. node tests/browser.mjs [chromium|firefox|webkit] [desk,phone,land] [url]
+// Time is skipped with the page's own test hook (?test), everything else is clicked, tapped, dragged or typed. Always silent.
+import {createRequire} from 'node:module';import {execSync} from 'node:child_process';import {serve} from '../tools/serve.mjs';
+const pw=createRequire(import.meta.url)(execSync('npm root -g').toString().trim()+'/playwright');
+const kind=process.argv[2]||'chromium',sizes=(process.argv[3]||'desk,phone,land').split(','),SZ={desk:[1366,768],phone:[375,812],land:[844,390]};
+const srv=process.argv[4]?null:await serve(0),base=process.argv[4]||`http://127.0.0.1:${srv.address().port}/`;
+const HUSH=()=>{const C=AudioNode?.prototype?.connect;if(C){const m=new WeakMap();AudioNode.prototype.connect=function(d,...r){if(d instanceof AudioDestinationNode){let q=m.get(this.context);if(!q){q=this.context.createGain();q.gain.value=0;C.call(q,d);m.set(this.context,q)}return C.call(this,q,...r)}return C.call(this,d,...r)}}};
+const b=await pw[kind].launch({headless:true,...(kind==='chromium'?{args:['--mute-audio']}:kind==='firefox'?{firefoxUserPrefs:{'media.volume_scale':'0.0'}}:{})});let fails=0,checks=0;
+await Promise.all(sizes.map(async size=>{const touch=size!=='desk',[width,height]=SZ[size];const cx=await b.newContext({viewport:{width,height},hasTouch:touch,...(touch&&kind==='webkit'?{isMobile:true}:{})});if(kind!=='webkit')await cx.addInitScript(HUSH);
+  const p=await cx.newPage();p.setDefaultTimeout(9000);const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));p.on('response',r=>r.status()>=400&&errs.push(r.status()+' '+r.url()));
+  const ok=(c,m)=>{checks++;if(!c){fails++;console.log(`  FAIL ${kind} ${size}: ${m}`)}},hit=s=>touch?p.tap(s):p.click(s),ev=(f,a)=>p.evaluate(f,a);
+  const fits=async w=>{const r=await ev(()=>{const o=[];if(document.documentElement.scrollWidth>innerWidth+1)o.push('page scrolls sideways');const s=document.querySelector('#sheet:not([hidden])');if(s){if(s.scrollWidth>s.clientWidth+1)o.push('sheet scrolls sideways');const q=s.querySelector('.send,.fc');const r=q&&q.getBoundingClientRect();if(r&&(r.bottom>innerHeight+1||r.top<0))o.push('main button off screen');for(const x of s.querySelectorAll('.btn,.line,.fc,.x')){const r=x.getBoundingClientRect();if(r.width&&(r.height<31||r.width<36))o.push('small '+x.className+' '+Math.round(r.width)+'x'+Math.round(r.height))}}return o});ok(!r.length,w+': '+[...new Set(r)].join(', '))};
+  try{
+    await p.goto(base+'?test');await p.waitForSelector('[data-a=new]');await fits('home');await hit('[data-a=new]');
+    // first minute, as a newcomer does it
+    await p.waitForSelector('.slip');ok(/waiting/.test(await p.textContent('#coach')),'first hint');await hit('.slip');await p.waitForSelector('#sheet .fc.can');await fits('give');await hit('#sheet .fc.can');
+    await p.waitForSelector('.cell.is-ready',{timeout:20000});ok(await ev(()=>RTA.g.clock===0),'clock waits for the first page');await p.waitForTimeout(150);await hit('.is-ready .open');await p.waitForSelector('#sheet.read');await fits('read');
+    ok(await ev(()=>RTA.g.workers.some(w=>w.page?.slips[0]?.cls==='numbers')),'first page has a wrong number of eyes');
+    await hit('#sheet .hit[data-t="w:mouth"]');await p.waitForFunction(()=>document.querySelector('#sheet.held'));await p.waitForFunction(()=>!document.querySelector('#sheet.held'),null,{timeout:15000});ok(await ev(()=>RTA.g.stats.falseFlag===1),'tapping a right thing costs time');
+    await hit('#sheet .hit[data-t="n:eyes"]');await p.waitForTimeout(1150);ok(/Fixed/.test(await p.textContent('#sheet .word')),'mistake fixed');await hit('#sheet .send');ok(await ev(()=>RTA.g.stats.sent===1&&RTA.g.stats.caught===1),'sent');
+    // drag a slip onto a worker
+    await p.waitForSelector('.slip');await p.waitForTimeout(350);const A=await p.locator('.slip').first().boundingBox(),B=await p.locator('.cell.is-idle .who').last().boundingBox();
+    if(!touch){await p.mouse.move(A.x+40,A.y+20);await p.mouse.down();await p.mouse.move(A.x+80,A.y-30,{steps:4});await p.mouse.move(B.x+B.width/2,B.y+B.height/2,{steps:8});await p.mouse.up();ok(await ev(()=>RTA.g.workers.some(w=>w.state==='work')),'drag gives the job')}else{await hit('.slip');await p.waitForSelector('#sheet .fc.can');await hit('#sheet .fc.can')}
+    await p.waitForSelector('.cell.is-ready',{timeout:20000});await p.waitForTimeout(200);await hit('.is-ready .blind');ok(await ev(()=>RTA.g.stats.blind===1),'send unread');
+    // pause stops the clock, reload keeps the run
+    await hit('#pauseBtn');const c0=await ev(()=>RTA.g.clock);await p.waitForTimeout(700);ok(c0===await ev(()=>RTA.g.clock),'pause stops the clock');await p.reload();await p.waitForSelector('[data-a=resume]');await hit('[data-a=resume]');await hit('[data-a=unpause]');ok(await ev(()=>RTA.g.stats.sent===2&&!!document.querySelector('.cell')),'reload keeps the run');
+    // the rest of the run with real buttons, skipping ahead between them
+    let nights=0,guard=0,pens=0,passes=0,nudges=0;while(guard++<420){const st=await ev(()=>{const g=RTA.g;if(!g)return{ph:'none'};if(g.phase!=='day')return{ph:g.phase};RTA.tick(.1);const w=g.workers.find(w=>w.page),t=g.workers.find(w=>w.tell&&w.tell!=='fret'),i=g.workers.some(w=>w.state==='idle');if(!w&&!t&&!(i&&g.slips.length)){for(let k=0;k<40&&g.phase==='day';k++){RTA.tick(.1);if(g.workers.some(w=>w.page||w.tell)||g.slips.length&&g.workers.some(w=>w.state==='idle'))break}}
+        const x=g.workers.find(w=>w.page);return{ph:g.phase,night:g.day,ready:x&&{id:x.id,bad:x.page.slips[0]?.t[0],free:g.day>1&&g.workers.some(w=>w.state==='idle')},tell:g.workers.find(w=>w.tell&&w.tell!=='fret')?.id,slip:g.slips.length&&g.workers.some(w=>w.state==='idle')}});
+      if(st.ph==='over'||st.ph==='none')break;
+      if(st.ph==='evening'){nights++;await p.waitForSelector('#screen [data-a=next]');await fits('evening');if(nights===1)ok(await p.locator('.tool').count()>=3,'three tools offered');const t=p.locator('#screen .tool:not([disabled])').first();if(await t.count()){await (touch?t.tap():t.click())}await hit('#screen [data-a=next]');await p.waitForTimeout(60);continue}
+      if(st.tell){nudges++;await hit(`.cell[data-id=${st.tell}] .who`).catch(()=>{});continue}
+      if(st.ready){await hit(`.cell[data-id=${st.ready.id}] .who`);await p.waitForSelector('#sheet.read',{timeout:3000}).catch(()=>{});if(guard%6===0)await fits('read night '+(st.night+1));
+        if(st.ready.free&&passes<3&&await p.locator('#sheet .fc.can').count()){await hit('#sheet .fc.can');passes++;continue}
+        if(st.ready.bad){await hit(`#sheet .hit[data-t="${st.ready.bad}"]`).catch(()=>{});await p.waitForTimeout(1000)}await hit('#sheet .send').catch(()=>{});continue}
+      if(st.slip){await hit('.slip:not(.gone)').catch(()=>{});if(await p.locator('#sheet .line').count()){if(st.night>0){await hit('#sheet .line');pens++}await hit('#sheet .fc.can').catch(()=>{})}}
+      if(guard>150&&size!=='desk'||guard>260)await ev(()=>{const g=RTA.g;document.querySelector('#sheet:not([hidden]) .x')?.click();g.money+=80;for(let i=0;i<1500&&g.phase==='day';i++)RTA.tick(.1)})}
+    const end=await ev(()=>({ph:RTA.g?.phase,why:RTA.g?.over,day:RTA.g?.day}));ok(end.ph==='over','run reaches an ending: '+JSON.stringify(end));await fits('over');ok(nights>=2,'evenings seen '+nights);ok(await p.locator('.rev').count()>=3,'reveal shown');
+    await hit('#screen [data-a=home]');await p.waitForSelector('.offices');await fits('home after');await hit('[data-a=daily]');await p.waitForSelector('.cell');const s1=await ev(()=>JSON.stringify(RTA.g.slips));await p.goto(base+'?test');await ev(()=>{RTA.S.run=null});await hit('[data-a=daily]');ok(s1.slice(0,200)===(await ev(()=>JSON.stringify(RTA.g.slips))).slice(0,200),'daily run is the same each time');
+    // damaged save
+    await ev(()=>localStorage.setItem('run-the-agents:v1','{"run":{"rules":99},"best":{}}'));await p.goto(base+'?test');await p.waitForSelector('[data-a=new]');ok(true,'damaged save survives');
+    if(!touch){ // keyboard only
+      await p.keyboard.press('Tab');await p.focus('[data-a=new]');await p.keyboard.press('Enter');await p.waitForSelector('.slip');await p.keyboard.press('1');await p.waitForSelector('#sheet.give');await p.keyboard.press('q');await p.waitForSelector('.cell.is-ready',{timeout:20000});await p.keyboard.press('q');await p.waitForSelector('#sheet.read');const n=await ev(()=>{const w=RTA.g.workers[0].page;const id=w.slips[0].t[0].slice(2);return [...document.querySelectorAll('#sheet .line')].findIndex(l=>l.dataset.t==='n:'+id)+1});await p.keyboard.press(String(n));await p.waitForTimeout(1200);await p.keyboard.press('s');ok(await ev(()=>RTA.g.stats.sent===1&&RTA.g.stats.caught===1),'keyboard only');await p.keyboard.press('p');ok(await p.locator('[data-a=unpause]').count()===1,'p pauses')}
+    console.log(`  ${kind} ${size}: ending ${end.why} on night ${end.day+1}, underlined ${pens}, passed ${passes}, nudged ${nudges}`)
+  }catch(e){fails++;console.log(`  FAIL ${kind} ${size}: ${e.message.split('\n').slice(0,3).join(' ')}`);await p.screenshot({path:`shots/fail-${kind}-${size}.png`}).catch(()=>{})}
+  ok(!errs.length,'page errors: '+[...new Set(errs)].slice(0,3).join(' | '));await cx.close()}));
+await b.close();srv?.close();console.log(`browser ${kind}: ${checks} checks, ${fails} failed`);process.exit(fails?1:0);

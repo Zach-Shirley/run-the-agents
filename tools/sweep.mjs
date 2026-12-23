@@ -1,3 +1,3 @@
-import {many} from './players.mjs';const n=+process.argv[2]||80;const o=[];
-for(const who of ['readall','readall+','risk']){const r=many({who},n);o.push(`${who} ${r.pct}% sent ${r.sent} trust ${r.left} rentloss ${r.rent}`)}
-console.log(`TH ${process.env.TH} ${process.env.TW||''}\n   `+o.join('\n   '));
+// Compare settings: TW='{"tip":0.7}' node tools/sweep.mjs 80 round normal
+import {many} from './players.mjs';const n=+process.argv[2]||80,office=process.argv[3]||'round',hands=process.argv[4]||'normal';
+console.log([office,hands,process.env.TW||'',...['readall','readall+','risk'].map(who=>{const r=many({who,office:office==='first'?'round':office,first:office==='first',hands},n);return `${who} ${r.pct}% (trust ${r.left}, rent lost ${r.rent})`})].join(' | '));

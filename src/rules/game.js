@@ -7,10 +7,10 @@ import {TOOLS,OFFICES} from './tools.js';
 export const RULES=1; // raise when a change would break a saved run
 export const DAYS=6;
 export const PACES={calm:.55,steady:.75,brisk:1.05}; // game seconds per real second
-// "Fits you": each evening the clock is set from how long this player's own reads really take, so slow readers aren't punished and fast ones aren't bored
-export function noteRead(g,secs){g.reads.push(Math.min(30,secs));if(g.reads.length>14)g.reads.shift()}
+// "Fits you": the clock is set from how long this player's first dozen reads really take (later ones don't count, so getting quicker pays off). That way slow readers aren't punished and fast ones aren't bored
+export function noteRead(g,secs){if(g.reads.length<12)g.reads.push(Math.min(30,secs))}
 const fit=g=>{if(g.pacing!=='fit'||g.reads.length<3)return;const a=g.reads.slice().sort((x,y)=>x-y),m=a[a.length>>1];g.pace=Math.round(Math.max(.5,Math.min(1.15,6.2/m))*100)/100};
-export const T={dayLen:100,rent:[40,80,130,185,240,290],jobs:[7,11,14,15,17,19],start:60,hurt:[0,6,11,19],glad:[0,1,2,4],pay:[0,11,17,28],
+export const T={dayLen:100,rent:[40,85,155,230,295,360],jobs:[7,11,14,15,17,19],start:60,hurt:[0,6,11,19],glad:[0,1,2,4],rentX:{theatre:1.75,crowd:1.1,harbour:1.15,updates:1},pay:[0,11,17,28],
   board:4,patience:[70,62,58,56,54,52],blind:.5,other:.02,hot:6,tip:.6,holdWrong:4,checkSecs:4.2,lateTrust:1,
   slip:{rush:.34,dream:.36,show:.32,guess:.24,repeat:.6,tiredLater:.5,fretShow:.45}};
 const R=g=>rng(g.rnd);
@@ -173,13 +173,14 @@ export function step(g,dt){if(g.phase!=='day')return;
   const quiet=!g.due.length&&!g.slips.length&&!g.mail.length&&!g.mornings.length&&g.workers.every(w=>w.state==='idle');
   if(quiet||g.clock>=T.dayLen){while(g.mail.length){land(g,g.mail.shift());if(g.phase==='over')return}dusk(g)}}
 
-export const rentOf=g=>T.rent[g.day]+g.workers.reduce((a,w)=>a+w.wage,0);
+export const rentOn=(g,d)=>Math.round(T.rent[d]*(T.rentX[g.office]||1)*(g.first?.85:1)/5)*5;
+export const rentOf=g=>rentOn(g,g.day)+g.workers.reduce((a,w)=>a+w.wage,0);
 function dusk(g){const r=R(g),rent=rentOf(g);g.today.rent=rent;g.today.unsent=g.workers.filter(w=>w.state!=='idle').length+g.slips.length+g.mornings.length;g.slips=[];g.due=[];g.mornings=[];
   for(const w of g.workers)Object.assign(w,{state:'idle',job:null,page:null,checking:null,tell:null});
   if(g.money>=rent)g.money-=rent;else{g.strikes++;g.today.missed=rent-g.money;g.money=0;if(g.strikes>1)return end(g,'rent')}
   if(g.day===DAYS-1)return end(g,'won');
   g.phase='evening';g.offers=r.some(Object.keys(TOOLS).filter(t=>!has(g,t)&&(t!=='reset'||g.workers.some(w=>w.book.some(b=>b.cls!=='ok'&&!b.hidden)))),3);
-  if(g.day===0&&g.workers.length<3){g.hire=null;g.joining=g.pool.shift()}else{g.joining=null;g.hire=g.pool.length&&g.workers.length<5?{id:g.pool[0],cost:40,wage:12+g.day*4}:null}
+  if(g.day<2&&g.workers.length<3+g.day){g.hire=null;g.joining=g.pool.shift()}else{g.joining=null;g.hire=g.pool.length&&g.workers.length<5?{id:g.pool[0],cost:40,wage:12+g.day*4}:null}
   say(g,'evening',{})}
 export function buy(g,t){const c=TOOLS[t];if(g.phase!=='evening'||!g.offers.includes(t)||g.money<c.cost)return false;g.money-=c.cost;g.offers=g.offers.filter(x=>x!==t);
   if(t==='reset'){const w=g.workers.slice().sort((a,b)=>errs(b)-errs(a))[0];retrain(g,w);say(g,'reset',{w:w.id})}else{g.tools.push(t);if(t==='motto')g.motto=CLASSES[0];if(t==='chute')g.chute=null}say(g,'buy',{t});return true}

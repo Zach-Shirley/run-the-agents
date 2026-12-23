@@ -15,7 +15,7 @@ export function play({seed,who='risk',hands='normal',office='round',first=false,
   const later=(t,f)=>{busy=t;then=f};
   while(g.phase!=='over'&&guard++<40000){
     if(g.phase==='evening'){ // everyone shops the same sensible way
-      if(tools){const spare=()=>g.money-Math.max(0,G.T.rent[g.day+1]-150);if(g.hire&&spare()>g.hire.cost)G.hire(g);const like=['motto','coffee','night','redpen','calc','bell'];for(const t of like)if(g.offers.includes(t)&&spare()>80)G.buy(g,t)}
+      if(tools){const spare=()=>g.money-Math.max(0,G.rentOn(g,g.day+1)-150);if(g.hire&&spare()>g.hire.cost)G.hire(g);const like=['motto','coffee','night','redpen','calc','bell'];for(const t of like)if(g.offers.includes(t)&&spare()>80)G.buy(g,t)}
       G.nextDay(g);if(g.tools.includes('motto')){const n={};for(const w of g.workers)for(const b of w.book)if(b.cls!=='ok'&&!b.hidden)n[b.cls]=(n[b.cls]||0)+1;G.setMotto(g,Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||'numbers')}busy=0;then=null;continue}
     if(busy>0){busy-=real;if(busy<=0&&then){const f=then;then=null;f()}}
     if(busy<=0)act();

@@ -200,7 +200,7 @@ function paintMornings(){const m=$('#mornings');if(!m)return;const h=g.mornings.
 $('#stage').addEventListener('click',e=>{const b=e.target.closest('#mornings button');if(b&&live())openPage(+b.dataset.p)});
 
 const say=x=>x.w?WORKERS[x.w].name:'The night shift';
-function evening(){keep();const t=g.today,wl=t.wrong.slice(0,4),spend=g.money,next=G.T.rent[g.day+1];
+function evening(){keep();const t=g.today,wl=t.wrong.slice(0,4),spend=g.money,next=G.rentOn(g,g.day+1);
   screen('evening',`<div class="card"><h2>${t.missed!=null?'Rent not paid':`Night ${g.day+1} done`}</h2>
   <p class="lead">${t.missed!=null?`You were $${t.missed} short of $${t.rent}. <b>Miss it once more and you're out.</b>`:`Rent paid: $${t.rent}. You keep <b>$${spend}</b>.`}</p>
   <div class="nums"><span><b>${t.right}</b> good pages</span><span class="${t.wrong.length?'badn':''}"><b>${t.wrong.length}</b> went out wrong</span>${t.walked?`<span class="badn"><b>${t.walked}</b> gave up waiting</span>`:''}${t.unsent?`<span><b>${t.unsent}</b> never sent</span>`:''}<span><b>${Math.round(g.trust)}</b> trust</span></div>
