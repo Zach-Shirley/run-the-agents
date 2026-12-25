@@ -223,7 +223,7 @@ function over(){const st=g.stats,won=g.over==='won',unread=st.sent?Math.round(st
   <div class="nums"><span><b>${g.score}</b> score</span><span><b>${st.right}</b> right</span><span class="${st.wrong?'badn':''}"><b>${st.wrong}</b> wrong</span><span><b>${st.caught}</b> caught by you</span><span><b>${unread}%</b> sent unread</span></div>
   <h3>What they were really like</h3><div class="revs">${wall}</div>
   <div class="col"><button class="btn main focus" data-a="new">${won?'Another run':'Try again'}</button>${g.daily?'<button class="btn" data-a="share">Copy result</button>':''}<button class="btn" data-a="home">Offices</button></div></div>`)}
-function pause(){if(!g||g.phase!=='day'||paused)return;paused=true;closeSheet();$('#coach').hidden=true;keep();snd.rest();settings(true)}
+function pause(){if(!g||g.phase!=='day'||paused)return;if(drag)drop({pointerId:drag.pid},false);paused=true;closeSheet();$('#coach').hidden=true;keep();snd.rest();settings(true)}
 function resume(){paused=false;hideScreen();snd.wake();last=0;coach()}
 function settings(inGame){screen('set',`<div class="card small"><h2>${inGame?'Paused':'Sound and speed'}</h2>${inGame?`<button class="btn main focus" data-a="unpause">Back to work</button>`:''}
   <label class="rowl">Volume <input type="range" min="0" max="100" value="${S.muted?0:S.vol*100}" id="vol"></label>
@@ -246,6 +246,13 @@ $('#screen').addEventListener('click',e=>{const b=e.target.closest('button');if(
 const startShell=()=>{shown={};buildRing();paintBar()};
 $('#pauseBtn').addEventListener('click',()=>pause());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(g&&g.phase==='day')pause();keep2()}});
+// Another window counts as leaving too. The click that comes back may only press "Back to work".
+let away=false,backAt=-1e9,comingBack=false;
+addEventListener('blur',()=>{away=!!g&&g.phase!=='over';if(away){pause();keep2()}});
+addEventListener('focus',e=>{if(away){away=false;backAt=e.timeStamp}});
+addEventListener('pointerdown',e=>{comingBack=away||e.timeStamp-backAt<300;away=false;backAt=-1e9},true);
+addEventListener('mousedown',e=>{if(comingBack)e.preventDefault()},true);
+addEventListener('click',e=>{if(!comingBack||!e.detail)return;comingBack=false;if(!e.target.closest?.('[data-a=unpause]')){e.stopPropagation();e.preventDefault()}},true);
 addEventListener('pagehide',()=>keep2());const keep2=()=>{if(g)keep()};
 
 // ---------- the loop ----------
