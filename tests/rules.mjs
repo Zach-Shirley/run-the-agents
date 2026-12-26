@@ -11,6 +11,8 @@ for(let i=0;i<1500;i++){
   r=one(i,(g)=>{g.tools.push('motto');g.motto=g.workers[0].blind});if(r.p.slips.some(m=>m.cls===r.g.motto))motto++;
   r=one(i);const c=r.g.workers[1];if(r.p.slips.length===1){const m=r.p.slips[0];G.pass(r.g,r.p.id,c.id);while(c.state==='work')G.step(r.g,.1);const hit=r.p.marks.some(t=>m.t.includes(t));if(m.cls===c.blind){blindSeen++;ok(!hit,'a checker cannot see its own blind spot')}else{chk++;if(hit)found++}}}
 ok(!under,'an underlined line never goes wrong: '+under);ok(!calc,'calculator: no wrong numbers '+calc);ok(!motto,'motto works '+motto);ok(blindSeen>20&&found/chk>.85,`checkers find ${found}/${chk}`);
+// asking a nervous worker "Are you sure?" keeps the same promises
+{let asks=0,line=0,num=0,mot=0;for(let i=0;i<1500;i++){const r=one(i,g=>{g.workers[0].id='mabel';g.tools.push('sure','calc','motto');g.motto='missing'},s=>[s.job.lines[0].id]);if(!r.p)continue;const had=new Set(r.p.slips);if(G.ask(r.g,r.p.id)===null)continue;for(const m of r.p.slips)if(!had.has(m)){asks++;if(m.line===r.m[0])line++;if(m.cls==='numbers')num++;if(m.cls==='missing')mot++}}ok(asks>100,'nervous worker breaks pages: '+asks);ok(!line&&!num&&!mot,`asking keeps the promises: line ${line}, numbers ${num}, motto ${mot}`)}
 // flagging something right costs four seconds and changes nothing
 {const r=one(3);const l=r.s.job.lines.find(l=>!r.p.slips.some(m=>m.t.includes('n:'+l.id)));const b=r.p.slips.length;ok(G.flag(r.g,r.p.id,'n:'+l.id)===false&&r.p.hold===4&&r.p.slips.length===b,'wrong tap');ok(!G.send(r.g,r.p.id),'held page cannot be sent')}
 // saving anywhere and loading gives the same night

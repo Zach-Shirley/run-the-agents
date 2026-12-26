@@ -232,6 +232,8 @@ function settings(inGame){screen('set',`<div class="card small"><h2>${inGame?'Pa
 $('#screen').addEventListener('input',e=>{if(e.target.id==='vol'){S.vol=e.target.value/100;S.muted=S.vol===0;snd.setSound(S);store()}});
 $('#screen').addEventListener('change',e=>{if(e.target.id==='vol'){snd.wake();snd.play('done')}});
 $('#screen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.a;snd.wake();
+  // One run is saved at a time, so starting another asks first.
+  if(S.run&&(b.dataset.o||a==='new'||a==='daily')&&!b.dataset.sure){b.dataset.sure=1;b.textContent=`Tap again to drop night ${S.run.day+1}`;snd.play('tap');return}
   if(b.dataset.o)return begin({seed:(Math.random()*4e9)>>>0,office:b.dataset.o});
   if(b.dataset.t){if(G.buy(g,b.dataset.t)){snd.play('buy');const y=$('#screen').scrollTop;evening();$('#screen').scrollTop=y}return}
   if(b.dataset.m){G.setMotto(g,b.dataset.m);snd.play('tap');const y=$('#screen').scrollTop;evening();$('#screen').scrollTop=y;return}

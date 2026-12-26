@@ -78,9 +78,9 @@ export function give(g,slipId,wid,marks=[]){const w=worker(g,wid),i=g.slips.find
 
 function pickSlip(r,job,kind,classes,ban,have){for(const c of r.shuffle(classes)){if(have.some(m=>m.cls===c||kind==='seating'))continue;for(let k=0;k<4;k++){const m=KINDS[kind].slip(job,c,r);if(m&&!ban.includes(m.line)&&!have.some(h=>h.line===m.line))return m}}return null}
 
+const off=(g,c)=>has(g,'calc')&&c==='numbers'||g.motto===c&&has(g,'motto');   // mistakes the office's tools rule out
 function finish(g,w,slip,night){const r=R(g),kind=slip.kind,job=slip.job,ban=slip.line||[],slips=[];const W=WORKERS[w.id];
-  const off=c=>has(g,'calc')&&c==='numbers'||g.motto===c&&has(g,'motto');
-  const add=(classes)=>{const m=pickSlip(r,job,kind,classes.filter(c=>!off(c)),ban,slips);if(m&&slips.length<2){slips.push(m);return m}return null};
+  const add=(classes)=>{const m=pickSlip(r,job,kind,classes.filter(c=>!off(g,c)),ban,slips);if(m&&slips.length<2){slips.push(m);return m}return null};
   if(slip.chain&&slip.chain.page>0){const ch=CHAINS.find(c=>c.id===slip.chain.id);for(const m of slip.chain.past){const q=ch.carry(m,slip.chain.jobs,r);if(q&&!slips.length){q.carried=true;slips.push(q)}}}
   const best=w.best===kind?.35:1,tut=g.first&&g.day===0&&g.nextTut!==2;
   if(tut){g.nextTut=(g.nextTut||0)+1;if(g.nextTut===1&&kind==='picture')add(['numbers'])}
@@ -113,7 +113,7 @@ export function flag(g,pid,target){const p=findPage(g,pid);if(!p||p.hold>0)retur
 export function ask(g,pid){const p=findPage(g,pid);if(!p||!has(g,'sure')||p.asked)return null;p.asked=true;const r=R(g),n=WORKERS[p.maker].nerve;let text;
   if(n==='honest'){if(p.slips.length){p.marks=[p.slips[0].t[0]];text=r.pick(ASK.honestBad)}else text=r.pick(ASK.honestGood)}
   else if(n==='proud')text=r.pick(ASK.proud);
-  else{text=r.pick(ASK.nervous);if(p.slips.length&&r.chance(.5))p.slips.splice(0,1);else{const m=pickSlip(r,p.slip.job,p.slip.kind,CLASSES,[],p.slips);if(m)p.slips.push(m)}}
+  else{text=r.pick(ASK.nervous);if(p.slips.length&&r.chance(.5))p.slips.splice(0,1);else{const m=pickSlip(r,p.slip.job,p.slip.kind,CLASSES.filter(c=>!off(g,c)),p.slip.line||[],p.slips);if(m)p.slips.push(m)}}
   p.note=text;p.hold=1;say(g,'ask',{pid});return text}
 
 export const canCheck=g=>g.day>=2||g.office==='crowd';
