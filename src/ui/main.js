@@ -173,7 +173,7 @@ function coach(ev){const c=$('#coach');let t='',at=null;if(!g||g.phase!=='day'||
   const w=g.workers.find(w=>w.state==='ready'),tut=g.first&&g.day===0&&(g.stats.sent<2);
   const once=(k,txt,el)=>{if(!S.seen[k]&&!t){t=txt;at=el;coachKey=k}};
   if(tut){const s0=g.stats.sent===0;
-    if(sheet?.type==='give')t=s0?'Tap a worker to give it the job.':'This one\'s easy. Pick either of them.';
+    if(sheet?.type==='give'){const free=g.workers.filter(x=>x.state==='idle');t=s0?'Tap a worker to give it the job.':free.length>1?'This one\'s easy. Pick either of them.':free.length?`${WORKERS[free[0].id].name} is free. Give it this one.`:'Both are busy. One will be free soon.'}
     else if(sheet?.type==='read'){const p=G.findPage(g,sheet.pid);t=p&&p.slips.length?'Compare the two sides. Tap whatever\'s wrong.':p&&p.found.length?'Good eye. Now send it.':'Does everything match? Then send it.'}
     else if(w)t=s0?`${WORKERS[w.id].name} is finished. Open it and check.`:'Reading takes time. If you trust it, just press Send.';
     else if(g.workers.some(x=>x.state==='work'))t=s0?'It\'s working on it…':'';
