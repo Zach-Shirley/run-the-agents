@@ -78,7 +78,7 @@ const usual=w=>{const n=tally(w),c=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a]
 const past=w=>{const n=tally(w),c=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a]).slice(0,2);return c.length||n.ok?`<span class="past"><small>${WORKERS[w.id].name} so far</small>${c.map(c=>`<span><i class="rc">${mark(c)}</i><b>${CLASS_NAME[c]}${n[c]>1?' ×'+n[c]:''}</b></span>`).join('')}${n.ok?`<span><i class="rc ok">${mark('ok')}</i><b class="ok">right${n.ok>1?' ×'+n.ok:''}</b></span>`:''}</span>`:''};
 const verdict=w=>{const l=known(w),bad=l.filter(b=>b.cls!=='ok').length,u=usual(w);return u?`<small class="no">Look for: ${CLASS_NAME[u]}</small>`:l.length>2&&!bad?'<small class="yes">No mistakes yet</small>':l.length>2?`<small>${l.length-bad} of ${l.length} right so far</small>`:'<small>Too early to tell</small>'};
 const DOES={numbers:'miscounts',missing:'forgets',extra:'invents',mixup:'mixes up',ps:'skips P.S.'};
-const tallyHtml=w=>{const n=tally(w),c=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a])[0];return `<span class="tl">${c?`<span title="${DOES[c]}"><i class="rc">${mark(c)}</i>${n[c]}</span>`:''}${n.ok?`<span class="ok"><i class="rc ok">${mark('ok')}</i>${n.ok}</span>`:''}${!c&&!n.ok?'<span class="new">new to you</span>':''}</span>`};
+const tallyHtml=w=>{const n=tally(w),c=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a])[0];return `<span class="tl">${c?`<span>${DOES[c]} ${n[c]}</span>`:''}${n.ok?`<span class="ok">right ${n.ok}</span>`:''}${!c&&!n.ok?'<span class="new">new to you</span>':''}</span>`};
 function faces(mode){return `<div class="faces ${mode}">${g.workers.map((w,i)=>`<button class="fc" data-w="${w.id}" style="--tint:${TINT[w.id]}">${bot(w.id)}<span class="nm">${WORKERS[w.id].name}</span><span class="tlw"></span></button>`).join('')}</div>`}
 function paintFaces(){if(!sheet||sheet.type==='book')return;for(const f of document.querySelectorAll('#sheet .fc')){const w=G.worker(g,f.dataset.w);if(!w)continue;const mine=sheet.type==='read'&&w.page&&w.page.id===sheet.pid;
   const can=sheet.type==='give'?w.state==='idle':w.state==='idle'&&G.canCheck(g)&&sheet.maker!==w.id;
@@ -181,7 +181,7 @@ function coach(ev){const c=$('#coach');let t='',at=null;if(!g||g.phase!=='day'||
   else if(!sheet){coachKey=null;const tl=g.workers.find(w=>w.tell&&w.tell!=='fret');
     if(tl)once('nudge',`${WORKERS[tl.id].name} is losing the thread. Tap it!`);
     const sly=w&&!tl&&g.workers.find(x=>x.state==='ready'&&usual(x)),sure=w&&!tl&&g.workers.find(x=>x.state==='ready'&&x.page.slip.hearts<2&&known(x).length>3&&known(x).every(b=>b.cls==='ok'));
-    if(sly)once('sly',`${WORKERS[sly.id].name} keeps ${({numbers:'miscounting',missing:'leaving things out',extra:'making things up',mixup:'mixing things up',ps:'skipping the P.S.'})[usual(sly)]}. Open its page and look there first.`);
+    if(sly)once('sly',`${WORKERS[sly.id].name} keeps ${({numbers:'miscounting',missing:'leaving things out',extra:'making things up',mixup:'mixing things up',ps:'skipping the P.S.'})[usual(sly)].replace(/\.$/,'')}. Open its page and look there first.`);
     if(sure)once('sure',`${WORKERS[sure.id].name} hasn't slipped yet. Trust it with an easy one: press Send.`);
     if(g.clock>G.T.dayLen-16&&(w||g.slips.length))once('close','Nearly closing! Pages still here at dawn earn nothing.');
     if(w&&G.isHot(w.page)&&g.stats.sent>3)once('hot','See the steam? A page sent while it\'s hot earns a tip.');
