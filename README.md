@@ -11,6 +11,7 @@ You run a round office at night. The staff are small machines: fast, eager and s
 - Tap a client's slip, read what they want and give it to a worker. On a computer you can also drag the slip.
 - A finished worker holds up its page. **Open** it to check, or **Send** it unread. Pages sent while still hot earn a tip.
 - In an open page, tap whatever doesn't match the request. If you're right it's fixed. If you're wrong, the worker explains itself and you lose four seconds.
+- The marks under each worker are its last few results that you know about: green for right, red for the kind of mistake it made. An open page shows the running count, and each evening ends with a short report on everyone.
 - Hearts show what a mistake would cost you in trust. Rent is due every night. Trust at zero ends the run, and so does missing the rent twice.
 - Underline one line of a request and it won't go wrong. Tap a worker that's drifting to pull it back. From night three, workers can check each other, but no worker can see a mistake in its own blind spot.
 
