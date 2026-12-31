@@ -75,10 +75,10 @@ const tally=w=>{const n={};for(const b of w.book)if(!b.hidden&&b.how!=='copied')
 const known=w=>w.book.filter(b=>!b.hidden&&b.how!=='copied');
 const strip=l=>l.map(b=>`<i class="rc ${b.cls==='ok'?'ok':''}">${mark(b.cls)}</i>`).join('');
 const usual=w=>{const n=tally(w),c=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a]);return c.length&&n[c[0]]>1&&n[c[0]]>(n[c[1]]||0)?c[0]:null};
-const past=w=>{const n=tally(w),c=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a]).slice(0,2);return c.length||n.ok?`<span class="past"><small>${WORKERS[w.id].name} so far</small>${c.map(c=>`<i class="rc">${mark(c)}</i><b>${CLASS_NAME[c]}${n[c]>1?' ×'+n[c]:''}</b>`).join('')}${n.ok?`<i class="rc ok">${mark('ok')}</i><b class="ok">right${n.ok>1?' ×'+n.ok:''}</b>`:''}</span>`:''};
+const past=w=>{const n=tally(w),c=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a]).slice(0,2);return c.length||n.ok?`<span class="past"><small>${WORKERS[w.id].name} so far</small>${c.map(c=>`<span><i class="rc">${mark(c)}</i><b>${CLASS_NAME[c]}${n[c]>1?' ×'+n[c]:''}</b></span>`).join('')}${n.ok?`<span><i class="rc ok">${mark('ok')}</i><b class="ok">right${n.ok>1?' ×'+n.ok:''}</b></span>`:''}</span>`:''};
 const verdict=w=>{const l=known(w),bad=l.filter(b=>b.cls!=='ok').length,u=usual(w);return u?`<small class="no">Look for: ${CLASS_NAME[u]}</small>`:l.length>2&&!bad?'<small class="yes">No mistakes yet</small>':l.length>2?`<small>${l.length-bad} of ${l.length} right so far</small>`:'<small>Too early to tell</small>'};
 const DOES={numbers:'miscounts',missing:'forgets',extra:'invents',mixup:'mixes up',ps:'skips P.S.'};
-const tallyHtml=w=>{const n=tally(w),c=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a])[0];return `<span class="tl">${c?`<span>${DOES[c]} ${n[c]}</span>`:''}${n.ok?`<span class="ok">right ${n.ok}</span>`:''}${!c&&!n.ok?'<span class="new">new to you</span>':''}</span>`};
+const tallyHtml=w=>{const n=tally(w),c=CLASSES.filter(c=>n[c]).sort((a,b)=>n[b]-n[a])[0];return `<span class="tl">${c?`<span title="${DOES[c]}"><i class="rc">${mark(c)}</i>${n[c]}</span>`:''}${n.ok?`<span class="ok"><i class="rc ok">${mark('ok')}</i>${n.ok}</span>`:''}${!c&&!n.ok?'<span class="new">new to you</span>':''}</span>`};
 function faces(mode){return `<div class="faces ${mode}">${g.workers.map((w,i)=>`<button class="fc" data-w="${w.id}" style="--tint:${TINT[w.id]}">${bot(w.id)}<span class="nm">${WORKERS[w.id].name}</span><span class="tlw"></span></button>`).join('')}</div>`}
 function paintFaces(){if(!sheet||sheet.type==='book')return;for(const f of document.querySelectorAll('#sheet .fc')){const w=G.worker(g,f.dataset.w);if(!w)continue;const mine=sheet.type==='read'&&w.page&&w.page.id===sheet.pid;
   const can=sheet.type==='give'?w.state==='idle':w.state==='idle'&&G.canCheck(g)&&sheet.maker!==w.id;
@@ -180,6 +180,9 @@ function coach(ev){const c=$('#coach');let t='',at=null;if(!g||g.phase!=='day'||
     else if(g.slips.length)t=s0?'You run this office. A client is waiting: tap the slip.':'Next client.'}
   else if(!sheet){coachKey=null;const tl=g.workers.find(w=>w.tell&&w.tell!=='fret');
     if(tl)once('nudge',`${WORKERS[tl.id].name} is losing the thread. Tap it!`);
+    const sly=w&&!tl&&g.workers.find(x=>x.state==='ready'&&usual(x)),sure=w&&!tl&&g.workers.find(x=>x.state==='ready'&&x.page.slip.hearts<2&&known(x).length>3&&known(x).every(b=>b.cls==='ok'));
+    if(sly)once('sly',`${WORKERS[sly.id].name} keeps ${({numbers:'miscounting',missing:'leaving things out',extra:'making things up',mixup:'mixing things up',ps:'skipping the P.S.'})[usual(sly)]}. Open its page and look there first.`);
+    if(sure)once('sure',`${WORKERS[sure.id].name} hasn't slipped yet. Trust it with an easy one: press Send.`);
     if(g.clock>G.T.dayLen-16&&(w||g.slips.length))once('close','Nearly closing! Pages still here at dawn earn nothing.');
     if(w&&G.isHot(w.page)&&g.stats.sent>3)once('hot','See the steam? A page sent while it\'s hot earns a tip.');
     if(g.day===0&&w&&g.stats.wrong>0)once('wrong','Clients check everything. Mistakes cost trust.');
@@ -209,13 +212,13 @@ function paintMornings(){const m=$('#mornings');if(!m)return;const h=g.mornings.
 $('#stage').addEventListener('click',e=>{const b=e.target.closest('#mornings button');if(b&&live())openPage(+b.dataset.p)});
 
 const say=x=>x.w?WORKERS[x.w].name:'The night shift';
-let whyOpen=false;$('#screen').addEventListener('toggle',e=>{if(e.target.matches?.('details.why'))whyOpen=e.target.open},true);
+const wrongs=l=>l.length?`<ul class="wrongs">${l.map(x=>`<li>${mark(x.cls)}<span>${esc(x.why)}</span><em>${x.read?'you read it':x.checked?'a worker checked it':'sent unread'}</em></li>`).join('')}</ul>`:'';
+const report=(w,l)=>`<div style="--tint:${TINT[w.id]}"><span class="face" data-mood="open">${bot(w.id)}</span><b>${WORKERS[w.id].name}</b><span class="rec">${strip(known(w).filter(b=>b.day===g.day).slice(-6))}</span>${verdict(w)}${wrongs(l.filter(x=>x.w===w.id))}</div>`;
 function evening(){keep();const t=g.today,wl=t.wrong.slice(0,4),spend=g.money,next=G.rentOn(g,g.day+1);
   screen('evening',`<div class="card"><h2>${t.missed!=null?'Rent not paid':`Night ${g.day+1} done`}</h2>
   <p class="lead">${t.missed!=null?`You were $${t.missed} short of $${t.rent}. <b>Miss it once more and you're out.</b>`:`Rent paid: $${t.rent}. You keep <b>$${spend}</b>.`}</p>
   <div class="nums"><span><b>${t.right}</b> good pages</span><span class="${t.wrong.length?'badn':''}"><b>${t.wrong.length}</b> went out wrong</span>${t.walked?`<span class="badn"><b>${t.walked}</b> gave up waiting</span>`:''}${t.unsent?`<span><b>${t.unsent}</b> never sent</span>`:''}<span><b>${Math.round(g.trust)}</b> trust</span></div>
-  <div class="crewed">${g.workers.map(w=>`<div style="--tint:${TINT[w.id]}"><span class="face" data-mood="open">${bot(w.id)}</span><b>${WORKERS[w.id].name}</b><span class="rec">${strip(known(w).filter(b=>b.day===g.day).slice(-8))||'<small>nothing tonight</small>'}</span>${verdict(w)}</div>`).join('')}</div>
-  ${wl.length?`<details class="why" ${whyOpen?'open':''}><summary>What went wrong</summary><ul class="wrongs">${wl.map(x=>`<li>${mark(x.cls)}<span><b>${say(x)}</b> ${CLASS_NAME[x.cls]}. ${esc(x.why)}</span><em>${x.read?'you read it':x.checked?'a worker checked it':'sent unread'}</em></li>`).join('')}</ul></details>`:''}
+  <div class="crewed">${g.workers.map(w=>report(w,wl)).join('')}${wl.some(x=>!G.worker(g,x.w))?`<div class="shift"><b>The night shift</b>${wrongs(wl.filter(x=>!G.worker(g,x.w)))}</div>`:''}</div>
   ${g.joining?`<div class="join"><span data-mood="happy">${bot(g.joining)}</span><p><b>${WORKERS[g.joining].name}</b> joins tomorrow.</p></div>`:''}
   <h3>Spend it? <small>Tomorrow's rent is $${next+g.workers.reduce((a,w)=>a+w.wage,0)}.</small></h3><div class="shop">${g.offers.map(o=>`<button class="tool" data-t="${o}" ${g.money<TOOLS[o].cost?'disabled':''}><b>${TOOLS[o].name}</b><span class="x">${TOOLS[o].x.replace('#',WORKERS[G.worst(g).id].name)}</span><span class="y">${TOOLS[o].y}</span><i>$${TOOLS[o].cost}${g.money<TOOLS[o].cost?` <small>$${TOOLS[o].cost-g.money} short</small>`:''}</i></button>`).join('')}${g.hire?`<button class="tool hirer" data-a="hire" ${g.money<g.hire.cost?'disabled':''}><span class="hb">${bot(g.hire.id)}</span><b>Hire ${WORKERS[g.hire.id].name}</b><span class="x">One more pair of hands.</span><span class="y">Rent goes up $${g.hire.wage} a night. You don't know it yet.</span><i>$${g.hire.cost}${g.money<g.hire.cost?` <small>$${g.hire.cost-g.money} short</small>`:''}</i></button>`:''}</div>
   ${g.tools.length?`<p class="own">You have: ${g.tools.map(t=>TOOLS[t].name).join(', ')}</p>`:''}
