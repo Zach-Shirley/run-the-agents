@@ -146,9 +146,9 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(!keys
   if(sheet){if(k==='s'&&sheet.type==='read'){doSend(sheet.pid);return}
     if(w){const f=document.querySelector(`#sheet .fc[data-w="${w.id}"]`);f&&f.click();return}
     if(/^[1-9]$/.test(k)){const l=document.querySelectorAll('#sheet .line')[+k-1];l&&l.click();return}
-    if(k.startsWith('arrow')){const a=[...document.querySelectorAll('#sheet .hit,#sheet .btn,#sheet .fc')],i=a.indexOf(document.activeElement),d=k==='arrowdown'||k==='arrowright'?1:-1;a[(i+d+a.length)%a.length].focus();e.preventDefault()}
+    if(k.startsWith('arrow')){const a=[...document.querySelectorAll('#sheet .hit,#sheet .btn,#sheet .fc')],i=a.indexOf(document.activeElement),d=k==='arrowdown'||k==='arrowright'?1:-1;if(a.length)a[i<0?(d>0?0:a.length-1):(i+d+a.length)%a.length].focus();e.preventDefault()}
     if((k==='enter'||k===' ')&&document.activeElement?.tagName==='g'){document.activeElement.dispatchEvent(new MouseEvent('click',{bubbles:true}));e.preventDefault()}
-    if(k==='tab'){const a=[...document.querySelectorAll('#sheet button:not(:disabled),#sheet g.hit')],i=a.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===a.length-1){a[e.shiftKey?a.length-1:0].focus();e.preventDefault()}}
+    if(k==='tab'){const a=[...document.querySelectorAll('#sheet button:not(:disabled),#sheet g.hit')],i=a.indexOf(document.activeElement);if(a.length&&(e.shiftKey?i<=0:i===a.length-1)){a[e.shiftKey?a.length-1:0].focus();e.preventDefault()}}
     return}
   if(w){if(e.shiftKey&&w.page)doSend(w.page.id);else tapWorker(w.id);return}
   if(/^[1-4]$/.test(k)){const s=g.slips[+k-1];if(s){snd.play('open');openSheet({type:'give',id:s.id,marks:[]});coach()}}});
